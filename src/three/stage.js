@@ -203,6 +203,62 @@ export class Stage {
     if (this.animT >= end) this.animDone = true;
   }
 
+  /**
+   * Canlı kameradan bağımsız, sabit "vitrin" açısından senkron render alır (rAF gerekmez).
+   * Önden, hafif yukarıdan; buket kadrajı dikey olarak doldurur. Arka plan saydamdır.
+   * frame: { top, bottom, shiftX } piksel olarak buketin yerleşeceği bant ve yatay kaydırma.
+   * Dönen değer: çizilmiş bir 2D canvas. Canlı görünüm aynı görev içinde geri yüklenir.
+   */
+  snapshot(width = 1080, height = 1350, frame = {}) {
+    const b = this.bouquet;
+    if (!b) return null;
+    this.finish();
+    const { top = 0.1 * height, bottom = 0.03 * height, shiftX = 0 } = frame;
+    const r = this.renderer;
+    const prevPR = r.getPixelRatio();
+    const prevSize = r.getSize(new THREE.Vector2());
+    const prevPos = b.root.position.clone();
+    const prevRot = b.root.rotation.clone();
+    b.root.position.set(0, 0, 0);
+    b.root.rotation.set(0, 0, 0);
+
+    const cam = new THREE.PerspectiveCamera(28, width / height, 0.1, 80);
+    const fov = THREE.MathUtils.degToRad(cam.fov);
+    const bandH = (height - top - bottom) / height; // buketin kaplayacağı dikey oran
+    const h = b.height.max - b.height.min + 0.15;
+    const w = Math.max(2.6, b.width);
+    const bandW = Math.max(0.5, (width - 2 * Math.abs(shiftX) - 90) / width); // kaydırma sonrası kenarlara taşmasın
+    const dv = (h / 2) / Math.tan(fov / 2) / bandH;
+    const dh = (w / 2) / (Math.tan(fov / 2) * cam.aspect) / bandW;
+    const dist = Math.max(dv, dh);
+    const target = new THREE.Vector3(0, (b.height.min + b.height.max) / 2 + 0.05, 0);
+    const dir = new THREE.Vector3(0, 0.36, 1).normalize();
+    cam.position.copy(target).addScaledVector(dir, dist);
+    cam.lookAt(target);
+    // bant merkezini görüntü merkezine göre kaydır (yukarıda başlık payı)
+    const offY = -((top - bottom) / 2);
+    cam.setViewOffset(width, height, -shiftX, offY, width, height);
+    cam.updateProjectionMatrix();
+
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = height;
+    try {
+      r.setPixelRatio(1);
+      r.setSize(width, height, false);
+      r.render(this.scene, cam);
+      // preserveDrawingBuffer olmadan: aynı görevde kopyala
+      out.getContext('2d').drawImage(r.domElement, 0, 0, width, height);
+    } finally {
+      r.setPixelRatio(prevPR);
+      r.setSize(prevSize.x, prevSize.y, false);
+      b.root.position.copy(prevPos);
+      b.root.rotation.copy(prevRot);
+      r.render(this.scene, this.camera);
+    }
+    return out;
+  }
+
   // Animasyonu atlayıp son hale getir (ör. kullanıcı etkileşimi ya da test)
   finish() {
     if (!this.bouquet) return;

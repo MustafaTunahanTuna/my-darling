@@ -654,6 +654,34 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 /* Hediye açılışı (alıcı) */
 .gift-from { margin-top: -18px; margin-bottom: 30px; font-style: italic; font-size: 20px; color: var(--muted); }
 
+/* Görsel (iOS kaydetme) katmanı */
+.img-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  background: rgba(52, 25, 31, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.img-overlay[hidden] { display: none; }
+.img-overlay figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; min-height: 0; }
+.img-overlay img {
+  max-width: min(100%, 520px);
+  max-height: calc(100vh - 170px);
+  height: auto;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+.img-overlay figcaption { color: var(--paper); font-style: italic; font-size: 18px; text-align: center; }
+.img-overlay .pill { background: rgba(252, 248, 243, 0.9); }
+
 #toast {
   position: fixed;
   left: 50%;

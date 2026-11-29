@@ -54,6 +54,10 @@
         </div>
       </div>
       <div class="share-menu" id="shareMenu" role="menu">
+        <button type="button" role="menuitem" id="imageBtn">
+          <span class="t">Görsel olarak indir</span>
+          <span class="s">Önden çekilmiş bir fotoğraf; notun ve kartınla birlikte.</span>
+        </button>
         <button type="button" role="menuitem" id="downloadBtn">
           <span class="t">Hediye dosyası olarak indir</span>
           <span class="s">Tek bir dosya. Açıldığında doğrudan bu buket görünür.</span>
@@ -78,6 +82,14 @@
       <button class="pill card-toggle" id="cardToggle" type="button">Kartı aç</button>
       <p class="hint" id="hint">Sürükleyerek çevir &middot; yakınlaştır</p>
     </section>
+
+    <div class="img-overlay" id="imgOverlay" role="dialog" aria-modal="true" aria-label="Buket görseli" hidden>
+      <figure>
+        <img id="imgOverlayImg" alt="Buket görseli" />
+        <figcaption>Görsele basılı tut, ardından <em>Fotoğraflara Kaydet</em>'e dokun.</figcaption>
+      </figure>
+      <button class="pill" id="imgOverlayClose" type="button">Kapat</button>
+    </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="./src/main.js"></script>

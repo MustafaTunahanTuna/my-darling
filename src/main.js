@@ -6,6 +6,7 @@ import {
 } from './data.js';
 import { flowerIcon, wrapArt, layoutArt } from './icons.js';
 import { Stage } from './three/stage.js';
+import { composeImage, saveImage } from './snapshot.js';
 
 // Hediye dosyası üretmek için sayfanın ilk halini (DOM değişmeden önce) sakla.
 const ORIGINAL_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;
@@ -422,6 +423,54 @@ $('#downloadBtn').addEventListener('click', () => {
   toast('Hediye dosyası hazır: buket.html');
 });
 
+// Görsel olarak indir: sabit vitrin açısından render + kart ve başlıkla kompozisyon
+async function buildImage() {
+  if (!stage || !stage.bouquet) return null;
+  return composeImage({
+    stage,
+    note: state.note.trim(), // not boşsa görselde kart olmaz
+    from: state.from.trim(),
+    dark: state.wrap === 'black',
+  });
+}
+
+function showImageOverlay(url) {
+  const ov = $('#imgOverlay');
+  const img = $('#imgOverlayImg');
+  if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+  img.src = url;
+  img.dataset.url = url;
+  ov.hidden = false;
+}
+
+$('#imgOverlayClose').addEventListener('click', () => {
+  const img = $('#imgOverlayImg');
+  $('#imgOverlay').hidden = true;
+  if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; }
+  img.removeAttribute('src');
+});
+
+let imageBusy = false;
+$('#imageBtn').addEventListener('click', async () => {
+  closeShare();
+  if (imageBusy) return;
+  imageBusy = true;
+  toast('Görsel hazırlanıyor…');
+  try {
+    const cv = await buildImage();
+    if (!cv) throw new Error('sahne yok');
+    const res = await saveImage(cv, { onOverlay: showImageOverlay });
+    if (res === 'downloaded') toast('Görsel indirildi: buket.png');
+    else if (res === 'shared') toast('Görsel paylaşıldı');
+    else if (res === 'overlay') toast('Görsele basılı tutup kaydedebilirsin');
+  } catch (e) {
+    console.warn(e);
+    toast('Görsel hazırlanamadı, tekrar dener misin?');
+  } finally {
+    imageBusy = false;
+  }
+});
+
 window.addEventListener('resize', () => {
   if (!stage || !$('#present').classList.contains('is-active')) return;
   $('#cardToggle').classList.toggle('is-on', cardMode() !== 'hidden' && isNarrow());
@@ -483,6 +532,13 @@ if ((import.meta.env.DEV || import.meta.env.VITE_DEBUG)) {
     s.camera.position.set(t.x + Math.sin(az) * d, t.y + d * el, t.z + Math.cos(az) * d);
     s.controls.update();
     s.frame();
+  };
+  // görsel üretimini dosyaya kaydet (dev sunucusundaki /__snapshot ara katmanı)
+  window.__saveSnapshot = async (name = 'buket') => {
+    const cv = await buildImage();
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const res = await fetch(`/__snapshot?name=${encodeURIComponent(name)}`, { method: 'POST', body: blob });
+    return res.text();
   };
   // ekran görüntüsü için: arayüzü gizle, animasyonu atla
   window.__V = async (raw, az = 0, el = 0.3) => {
